@@ -81,7 +81,7 @@ make
 **コンパイラとフラグの設定**
 ```Makefile
 CXX = clang++
-CXXFLAGS = -std=c++20 -I submodules/eigen -I submodules/csv-parser/single_include -I submodules/fkYAML/single_include -I submodules/spdlog/include
+CXXFLAGS = -std=c++20 -I submodules/eigen -I submodules/csv-parser/single_include -I submodules/fkYAML/single_include -I submodules/spdlog/include -I submodules/argparse/include
 CXXFLAGS_OPENMP = -fopenmp
 LDFLAGS = -fopenmp
 ```
@@ -156,18 +156,18 @@ clang++ -fopenmp [オブジェクトファイル一式] -o build/release/main.ex
 **オブジェクトファイルの生成（コンパイル）**
 ```Makefile
 $(BUILDMODEDIR)/%.o: $(SRCDIR)/%.cpp
-　# Mac or Linux
-  @if [ "$(shell uname)" = "Darwin" ] || [ "$(shell uname)" = "Linux" ]; then \
-    mkdir -p $(BUILDMODEDIR); \
-
-  # Windows Command Prompt
-  elif [ -n "$(ComSpec)" ]; then \ 
-    if not exist "$(BUILDMODEDIR)" mkdir "$(BUILDMODEDIR)"; \
-
-  # Windows PowerShell
-  else \
-    powershell -Command "if (!(Test-Path '$(BUILDMODEDIR)')) { New-Item -ItemType Directory -Path '$(BUILDMODEDIR)' }"; \
-  fi
+ifeq ($(OS), Windows_NT)
+  ifeq ($(SHELL), cmd.exe)
+    # Windows Command Prompt
+		if not exist "$(BUILDMODEDIR)" mkdir "$(BUILDMODEDIR)"
+  else
+    # Windows Powershell
+		powershell -Command "if (-not (Test-Path '$(BUILDMODEDIR)')) {mkdir '$(BUILDMODEDIR)'}"
+  endif
+else
+  # Mac or Linux
+	mkdir -p $(BUILDMODEDIR)
+endif
 
 ifeq ($(notdir $<),mps.cpp)
   $(CXX) $(CXXFLAGS) $(CXXFLAGS_OPENMP) -c $< -o $@
@@ -189,18 +189,18 @@ if文による条件分岐で、コンパイル対象が`mps.cpp`なら`CXXFLAGS
 **クリーンターゲット**
 ```Makefile
 clean:
+ifeq ($(OS), Windows_NT)
+  ifeq ($(SHELL), cmd.exe)
+    # Windows Command Prompt
+		if exist "$(BUILDDIR)" rmdir /s /q "$(BUILDDIR)"
+  else
+    # Windows Powershell
+		powershell -Command "if (Test-Path '$(BUILDDIR)') {Remove-Item -Recurse -Force '$(BUILDDIR)/*'}"
+  endif
+else
   # Mac or Linux
-  @if [ "$(shell uname)" = "Darwin" ] || [ "$(shell uname)" = "Linux" ]; then \
-  rm -rf $(BUILDDIR); \
-
-  # Windows Command Prompt
-  elif [ -n "$(ComSpec)" ]; then \
-    if exist "$(BUILDDIR)" rmdir /s /q "$(BUILDDIR)"; \
-
-  # Windows PowerShell
-  else \
-    powershell -Command "if (Test-Path '$(BUILDDIR)') { Remove-Item -Recurse -Force '$(BUILDDIR)/*' }"; \
-  fi
+	rm -rf $(BUILDDIR)
+endif
 ```
 ビルド成果物を削除するためのルールです。これが呼び出されると`build`ディレクトリ内のファイルを全て削除します。
 
