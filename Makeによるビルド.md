@@ -159,14 +159,14 @@ $(BUILDMODEDIR)/%.o: $(SRCDIR)/%.cpp
 ifeq ($(OS), Windows_NT)
   ifeq ($(SHELL), cmd.exe)
     # Windows Command Prompt
-		if not exist "$(BUILDMODEDIR)" mkdir "$(BUILDMODEDIR)"
+　　if not exist "$(BUILDMODEDIR)" mkdir "$(BUILDMODEDIR)"
   else
     # Windows Powershell
-		powershell -Command "if (-not (Test-Path '$(BUILDMODEDIR)')) {mkdir '$(BUILDMODEDIR)'}"
+　　powershell -Command "if (-not (Test-Path '$(BUILDMODEDIR)')) {mkdir '$(BUILDMODEDIR)'}"
   endif
 else
   # Mac or Linux
-	mkdir -p $(BUILDMODEDIR)
+　　mkdir -p $(BUILDMODEDIR)
 endif
 
 ifeq ($(notdir $<),mps.cpp)
@@ -192,14 +192,14 @@ clean:
 ifeq ($(OS), Windows_NT)
   ifeq ($(SHELL), cmd.exe)
     # Windows Command Prompt
-		if exist "$(BUILDDIR)" rmdir /s /q "$(BUILDDIR)"
+　　if exist "$(BUILDDIR)" rmdir /s /q "$(BUILDDIR)"
   else
     # Windows Powershell
-		powershell -Command "if (Test-Path '$(BUILDDIR)') {Remove-Item -Recurse -Force '$(BUILDDIR)/*'}"
+　　powershell -Command "if (Test-Path '$(BUILDDIR)') {Remove-Item -Recurse -Force '$(BUILDDIR)/*'}"
   endif
 else
   # Mac or Linux
-	rm -rf $(BUILDDIR)
+　rm -rf $(BUILDDIR)
 endif
 ```
 ビルド成果物を削除するためのルールです。これが呼び出されると`build`ディレクトリ内のファイルを全て削除します。
