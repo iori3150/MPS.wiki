@@ -71,8 +71,9 @@ make
 付属の`Makefile`では`build/release`フォルダに生成物を作成するようにしています。
 従って、実行時には次のコマンドを入力してください。
 ```bash
-./build/release/main.exe
+./build/main.exe -s inputs/dambreak/settings.yml
 ```
+`-s` or `--setting`: 計算条件を記載したYAMLファイルのパス
 
 # 5. Makefileの中身
 最後にMakefileの中身を詳しく説明します。
