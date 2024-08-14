@@ -1,11 +1,6 @@
 **目次**
-- [1. はじめに](#1-はじめに)
-- [2. 事前準備](#2-事前準備)
-  - [2.1. サブモジュールとコンパイラ](#21-サブモジュールとコンパイラ)
-  - [2.2. Make](#22-Make)
-- [3. ビルド](#3-ビルド)
-- [4. 実行](#4-実行)
-- [5. Makefileの中身](#5-Makefileの中身)
+- [2.1. サブモジュールとコンパイラ](#21-サブモジュールとコンパイラ)
+- [2.2. Make](#22-make)
 
 # 1. はじめに
 [コマンドラインビルド](https://github.com/iori3150/MPS/wiki/%E3%82%B3%E3%83%9E%E3%83%B3%E3%83%89%E3%83%A9%E3%82%A4%E3%83%B3%E3%83%93%E3%83%AB%E3%83%89)ではコマンドラインによるビルド方法をご紹介しましたが、これには次の2つの問題点があります。
@@ -38,7 +33,13 @@ makeは`Makefile`という設定ファイルに従ってビルドコマンドを
 中身は次のようになっています。
 ```Makefile
 CXX = clang++
-CXXFLAGS = -std=c++20 -I submodules/eigen -I submodules/csv-parser/single_include -I submodules/fkYAML/single_include -I submodules/spdlog/include
+INCLUDES = \
+  -I submodules/eigen\
+  -I submodules/csv-parser/single_include\
+  -I submodules/fkYAML/single_include\
+  -I submodules/spdlog/include\
+  -I submodules/argparse/include
+CXXFLAGS = -std=c++20 $(INCLUDES)
 CXXFLAGS_OPENMP = -fopenmp
 LDFLAGS = -fopenmp
 
@@ -82,11 +83,18 @@ make
 **コンパイラとフラグの設定**
 ```Makefile
 CXX = clang++
-CXXFLAGS = -std=c++20 -I submodules/eigen -I submodules/csv-parser/single_include -I submodules/fkYAML/single_include -I submodules/spdlog/include -I submodules/argparse/include
+INCLUDES = \
+  -I submodules/eigen\
+  -I submodules/csv-parser/single_include\
+  -I submodules/fkYAML/single_include\
+  -I submodules/spdlog/include\
+  -I submodules/argparse/include
+CXXFLAGS = -std=c++20 $(INCLUDES)
 CXXFLAGS_OPENMP = -fopenmp
 LDFLAGS = -fopenmp
 ```
 - `CXX`: 使用するコンパイラを指定します
+- `INCLUDES`: インクルードディレクトリを指定するためのフラグ一覧です
 - `CXXFLAGS`: コンパイル時のフラグです
 - `CXXFLAGS_OPENMP`: OpenMP用のフラグです。`mps.cpp`のみにOpenMP用のフラグを付けるため他のフラグとは別の変数として定義しています
 - `LDFLAGS` リンク時のフラグです
@@ -154,32 +162,38 @@ $(TARGET): $(OBJECTS)
 clang++ -fopenmp [オブジェクトファイル一式] -o build/release/main.exe
 ```
 
-**オブジェクトファイルの生成（コンパイル）**
+**ビルドディレクトリの作成**
 ```Makefile
-$(BUILDMODEDIR)/%.o: $(SRCDIR)/%.cpp
+$(BUILDMODEDIR):
 ifeq ($(OS), Windows_NT)
   ifeq ($(SHELL), cmd.exe)
     # Windows Command Prompt
-　　if not exist "$(BUILDMODEDIR)" mkdir "$(BUILDMODEDIR)"
+    mkdir $(BUILDMODEDIR)
   else
     # Windows Powershell
-　　powershell -Command "if (-not (Test-Path '$(BUILDMODEDIR)')) {mkdir '$(BUILDMODEDIR)'}"
+    powershell -Command "mkdir $(BUILDMODEDIR)"
   endif
 else
   # Mac or Linux
-　　mkdir -p $(BUILDMODEDIR)
+  mkdir -p $(BUILDMODEDIR)
 endif
+```
+ビルドディレクトリが存在しない場合に作成するためのルールです。
+ディレクトリを作るコマンドは実行環境（Mac/Linux/Windowsのコマンドプロンプト/WindowsのPowerShell）によって変わってきますので条件分岐によって実行環境に応じたコマンドを実行しています。
 
+
+**オブジェクトファイルの生成（コンパイル）**
+```Makefile
+$(BUILDMODEDIR)/%.o: $(SRCDIR)/%.cpp | $(BUILDMODEDIR)
 ifeq ($(notdir $<),mps.cpp)
-  $(CXX) $(CXXFLAGS) $(CXXFLAGS_OPENMP) -c $< -o $@
+  # Compile mps.cpp with OpenMP
+	$(CXX) $(CXXFLAGS) $(CXXFLAGS_OPENMP) -c $< -o $@
 else
-  $(CXX) $(CXXFLAGS) -c $< -o $@
+  # Compile other source files into object files
+	$(CXX) $(CXXFLAGS) -c $< -o $@
 endif
 ```
 ソースファイルをコンパイルしてオブジェクトファイルを生成するためのルールです。
-
-最初に`$(BUILDMODEDIR)`（`build/relase`または`build/debug`）が存在しない場合にはこのディレクトリを作成するコマンドを生成します。
-ディレクトリを作るコマンドは実行環境（Mac/Linux/Windowsのコマンドプロンプト/WindowsのPowerShell）によって変わってきますので条件分岐によって実行環境に応じたコマンドを実行しています。
 
 次にコンパイルのコマンドを生成していますが、ここで出てくる自動変数の`$<`は今実行している依存ファイルの名前を表します。
 例えば`main.cpp`をコンパイルしているなら`$<`には`main.cpp`が入るわけです。
